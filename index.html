@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5812524294035974"
+     crossorigin="anonymous"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExploreHub — Client Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #F7F6F3;
+            --surface: #FFFFFF;
+            --border: #E4E2DC;
+            --border-strong: #C8C4BA;
+            --text-primary: #1A1916;
+            --text-secondary: #5C5850;
+            --text-muted: #9C9890;
+            --accent: #1E3A5F;
+            --accent-light: #EEF2F7;
+            --accent-hover: #16304F;
+            --success: #2D6A4F;
+            --font-heading: 'Lora', Georgia, serif;
+            --font-body: 'Inter', system-ui, sans-serif;
+            --radius: 4px;
+            --radius-lg: 8px;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+            --shadow: 0 4px 12px rgba(0,0,0,0.08);
+            --shadow-lg: 0 8px 32px rgba(0,0,0,0.10);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg);
+            color: var(--text-primary);
+            font-family: var(--font-body);
+            font-size: 15px;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* ── Loading Screen ── */
+        #loading-screen {
+            position: fixed; inset: 0;
+            background: var(--surface);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 100;
+            flex-direction: column; gap: 16px;
+        }
+        .loading-mark {
+            width: 48px; height: 48px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-text { font-family: var(--font-heading); color: var(--text-secondary); font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+        /* ── Header ── */
+        header {
+            background: var(--accent);
+            position: sticky; top: 0; z-index: 50;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .header-inner {
+            max-width: 1200px; margin: 0 auto;
+            padding: 0 32px;
+            height: 64px;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .brand {
+            display: flex; align-items: center; gap: 12px;
+            cursor: pointer; text-decoration: none;
+        }
+        .brand-mark {
+            width: 32px; height: 32px;
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; color: #fff;
+        }
+        .brand-name {
+            font-family: var(--font-heading);
+            font-size: 18px; font-weight: 600;
+            color: #fff; letter-spacing: -0.01em;
+        }
+        .brand-sub { font-size: 11px; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-top: -2px; }
+        .user-badge {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 12px; color: rgba(255,255,255,0.6);
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.12);
+            padding: 6px 14px; border-radius: 100px;
+            font-family: var(--font-body);
+        }
+        .user-badge span { color: rgba(255,255,255,0.9); font-weight: 500; }
+
+        /* ── Navigation Tabs ── */
+        .portal-nav {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+        }
+        .portal-nav-inner {
+            max-width: 1200px; margin: 0 auto;
+            padding: 0 32px;
+            display: flex; gap: 0;
+        }
+        .nav-tab {
+            padding: 14px 20px;
+            font-size: 13px; font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.15s ease;
+            display: flex; align-items: center; gap: 8px;
+            white-space: nowrap;
+            user-select: none;
+        }
+        .nav-tab:hover { color: var(--text-primary); }
+        .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+        .nav-tab i { font-size: 12px; }
+
+        /* ── Main Layout ── */
+        .portal-wrapper { max-width: 1200px; margin: 0 auto; padding: 40px 32px; }
+
+        /* Tab Panels */
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ── Section Headers ── */
+        .section-header {
+            margin-bottom: 28px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        .section-title {
+            font-family: var(--font-heading);
+            font-size: 24px; font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.02em;
+        }
+        .section-subtitle { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
+
+        /* ── Article Cards ── */
+        .article-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+        .article-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            text-decoration: none;
+            display: block;
+            transition: all 0.15s ease;
+            box-shadow: var(--shadow-sm);
+        }
+        .article-card:hover {
+            border-color: var(--accent);
+            box-shadow: var(--shadow);
+            transform: translateY(-1px);
+        }
+        .article-card-eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 10px; }
+        .article-card h3 {
+            font-family: var(--font-heading);
+            font-size: 17px; font-weight: 600;
+            color: var(--text-primary);
+            line-height: 1.4;
+            margin-bottom: 8px;
+        }
+        .article-card p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+        .article-card-footer {
+            margin-top: 16px; padding-top: 14px;
+            border-top: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .article-card-link { font-size: 12px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; }
+        .article-card:hover .article-card-link { text-decoration: underline; }
+
+        /* ── Tool Cards ── */
+        .tools-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+        .tool-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 20px 24px;
+            text-decoration: none; display: flex; align-items: flex-start; gap: 16px;
+            transition: all 0.15s ease;
+            box-shadow: var(--shadow-sm);
+        }
+        .tool-card:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+        .tool-icon {
+            width: 40px; height: 40px; flex-shrink: 0;
+            background: var(--accent-light);
+            border-radius: var(--radius);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--accent); font-size: 15px;
+        }
+        .tool-info h3 { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+        .tool-info p { font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
+        .tool-ext { font-size: 11px; color: var(--accent); margin-top: 6px; font-weight: 500; }
+
+        /* ── Poll Cards ── */
+        .polls-list { display: flex; flex-direction: column; gap: 16px; max-width: 720px; }
+        .poll-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            box-shadow: var(--shadow-sm);
+        }
+        .poll-question {
+            font-family: var(--font-heading);
+            font-size: 16px; font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+        .poll-option {
+            position: relative; overflow: hidden;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+        .poll-option:hover { border-color: var(--accent); }
+        .poll-option-btn {
+            position: relative; z-index: 2;
+            width: 100%; text-align: left;
+            padding: 10px 14px;
+            background: transparent; border: none; cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 13px; font-family: var(--font-body);
+            color: var(--text-primary);
+        }
+        .poll-pct { font-weight: 600; font-size: 12px; color: var(--text-secondary); }
+        .poll-bar {
+            position: absolute; top: 0; left: 0;
+            height: 100%; background: var(--accent-light);
+            z-index: 1; transition: width 0.4s ease;
+            border-radius: var(--radius);
+        }
+        .poll-meta { font-size: 11px; color: var(--text-muted); text-align: right; margin-top: 10px; }
+
+        /* ── Messages Section ── */
+        .messages-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+        @media (max-width: 768px) { .messages-layout { grid-template-columns: 1fr; } }
+
+        .messages-compose {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            box-shadow: var(--shadow-sm);
+        }
+        .compose-title {
+            font-family: var(--font-heading);
+            font-size: 16px; font-weight: 600;
+            color: var(--text-primary); margin-bottom: 4px;
+        }
+        .compose-sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 20px; }
+        .compose-textarea {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px;
+            font-family: var(--font-body);
+            font-size: 14px; color: var(--text-primary);
+            resize: vertical; min-height: 140px;
+            outline: none; transition: border-color 0.15s;
+        }
+        .compose-textarea:focus { border-color: var(--accent); background: #fff; }
+        .btn-primary {
+            display: inline-flex; align-items: center; gap: 8px;
+            margin-top: 12px;
+            background: var(--accent); color: #fff;
+            padding: 10px 22px; border-radius: var(--radius);
+            font-size: 13px; font-weight: 600; letter-spacing: 0.03em;
+            border: none; cursor: pointer; transition: background 0.15s;
+        }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .messages-history h3 {
+            font-family: var(--font-heading);
+            font-size: 16px; font-weight: 600;
+            color: var(--text-primary); margin-bottom: 4px;
+        }
+        .messages-history-sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 20px; }
+        .message-thread { display: flex; flex-direction: column; gap: 12px; }
+        .message-item {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 18px;
+            box-shadow: var(--shadow-sm);
+        }
+        .message-you { font-size: 13px; color: var(--text-primary); line-height: 1.5; margin-bottom: 12px; }
+        .message-you-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 6px; }
+        .admin-reply {
+            background: var(--accent-light);
+            border-left: 3px solid var(--accent);
+            padding: 12px 14px;
+            border-radius: 0 var(--radius) var(--radius) 0;
+        }
+        .admin-reply-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); font-weight: 600; margin-bottom: 4px; }
+        .admin-reply-text { font-size: 13px; color: var(--text-primary); line-height: 1.5; }
+        .pending-reply { font-size: 12px; color: var(--text-muted); font-style: italic; }
+
+        /* ── Dynamic Article Page ── */
+        #dynamic-page-view { display: none; }
+        .article-page-inner {
+            max-width: 720px; margin: 0 auto;
+            padding: 40px 32px 80px;
+        }
+        .back-btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            font-size: 13px; font-weight: 600; color: var(--accent);
+            text-transform: uppercase; letter-spacing: 0.06em;
+            cursor: pointer; border: none; background: none;
+            padding: 0; margin-bottom: 32px;
+            transition: gap 0.15s;
+        }
+        .back-btn:hover { gap: 12px; }
+        .article-title {
+            font-family: var(--font-heading);
+            font-size: 36px; font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.2; letter-spacing: -0.02em;
+            margin-bottom: 24px; padding-bottom: 24px;
+            border-bottom: 1px solid var(--border);
+        }
+        #dyn-content { font-size: 16px; line-height: 1.8; color: var(--text-secondary); }
+        #dyn-content h1, #dyn-content h2, #dyn-content h3 {
+            font-family: var(--font-heading); color: var(--text-primary);
+            margin: 1.8em 0 0.8em;
+        }
+        #dyn-content p { margin-bottom: 1.2em; }
+        #dyn-content ul, #dyn-content ol { padding-left: 1.5em; margin-bottom: 1.2em; }
+        #dyn-content li { margin-bottom: 0.4em; }
+        #dyn-content table {
+            width: 100%; border-collapse: collapse;
+            margin: 1.5em 0; font-size: 14px;
+        }
+        #dyn-content th {
+            background: var(--accent); color: #fff;
+            padding: 10px 14px; text-align: left;
+            font-weight: 600; font-size: 12px;
+            text-transform: uppercase; letter-spacing: 0.06em;
+        }
+        #dyn-content td {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+        }
+        #dyn-content tr:hover td { background: var(--accent-light); }
+
+        /* ── Ad Placeholder ── */
+        .ad-placeholder {
+            border: 1px dashed var(--border-strong);
+            background: var(--bg);
+            padding: 24px;
+            text-align: center;
+            border-radius: var(--radius);
+            margin: 24px 0;
+        }
+        .ad-placeholder span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
+
+        /* ── TTS Bar ── */
+        #tts-bar {
+            display: none;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 12px 20px;
+            margin-bottom: 28px;
+            align-items: center; gap: 14px;
+        }
+        #tts-bar.visible { display: flex; }
+        .tts-label { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+        .tts-btn {
+            display: flex; align-items: center; gap: 6px;
+            padding: 7px 16px; border-radius: var(--radius);
+            font-size: 12px; font-weight: 600; cursor: pointer;
+            border: 1px solid var(--border);
+            background: var(--accent); color: #fff;
+            transition: background 0.15s;
+        }
+        .tts-btn:hover { background: var(--accent-hover); }
+        .tts-btn.secondary { background: var(--surface); color: var(--text-primary); }
+        .tts-btn.secondary:hover { background: var(--bg); }
+
+        /* ── Empty States ── */
+        .empty-state {
+            text-align: center; padding: 60px 20px;
+            color: var(--text-muted);
+        }
+        .empty-state i { font-size: 32px; margin-bottom: 12px; display: block; opacity: 0.4; }
+        .empty-state p { font-size: 14px; }
+
+        /* ── Footer ── */
+        footer {
+            border-top: 1px solid var(--border);
+            background: var(--surface);
+            padding: 24px 32px;
+            text-align: center;
+            font-size: 12px; color: var(--text-muted);
+            margin-top: 60px;
+        }
+
+        @media (max-width: 640px) {
+            .header-inner, .portal-nav-inner, .portal-wrapper { padding-left: 16px; padding-right: 16px; }
+            .article-title { font-size: 26px; }
+            .messages-layout { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loading-screen">
+    <div class="loading-mark"></div>
+    <div class="loading-text">Initialising Portal</div>
+</div>
+
+<!-- Header -->
+<header>
+    <div class="header-inner">
+        <a class="brand" onclick="window.location.href=window.location.pathname">
+            <div class="brand-mark"><i class="fas fa-compass"></i></div>
+            <div>
+                <div class="brand-name">ExploreHub</div>
+                <span class="brand-sub">Client Portal</span>
+            </div>
+        </a>
+        <div class="user-badge">
+            <i class="fas fa-circle" style="font-size:7px;color:#4ade80"></i>
+            Session &nbsp;<span id="user-id-display">—</span>
+        </div>
+    </div>
+</header>
+
+<!-- Portal View -->
+<div id="portal-view">
+    <!-- Navigation Tabs -->
+    <nav class="portal-nav">
+        <div class="portal-nav-inner">
+            <div class="nav-tab active" data-tab="tab-articles">
+                <i class="fas fa-newspaper"></i> Articles
+            </div>
+            <div class="nav-tab" data-tab="tab-tools">
+                <i class="fas fa-tools"></i> Tools
+            </div>
+            <div class="nav-tab" data-tab="tab-polls">
+                <i class="fas fa-chart-bar"></i> Polls
+            </div>
+            <div class="nav-tab" data-tab="tab-messages">
+                <i class="fas fa-envelope"></i> Correspondence
+            </div>
+        </div>
+    </nav>
+
+    <div class="portal-wrapper">
+
+        <!-- Articles Tab -->
+        <div class="tab-panel active" id="tab-articles">
+            <div class="section-header">
+                <div class="section-title">Featured Articles</div>
+                <div class="section-subtitle">Published resources and announcements</div>
+            </div>
+            <div id="webpages-container" class="article-grid">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- Tools Tab -->
+        <div class="tab-panel" id="tab-tools">
+            <div class="section-header">
+                <div class="section-title">Resources &amp; Tools</div>
+                <div class="section-subtitle">External tools and utilities available to portal users</div>
+            </div>
+            <div id="tools-container" class="tools-grid">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- Polls Tab -->
+        <div class="tab-panel" id="tab-polls">
+            <div class="section-header">
+                <div class="section-title">Active Polls</div>
+                <div class="section-subtitle">Share your view — results update in real time</div>
+            </div>
+            <div id="polls-container" class="polls-list">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- Messages Tab -->
+        <div class="tab-panel" id="tab-messages">
+            <div class="section-header">
+                <div class="section-title">Correspondence</div>
+                <div class="section-subtitle">Direct communication with the portal administrator</div>
+            </div>
+            <div class="messages-layout">
+                <div class="messages-compose">
+                    <div class="compose-title">New Message</div>
+                    <div class="compose-sub">Submit an enquiry or message directly to the admin team.</div>
+                    <form id="message-form">
+                        <textarea id="message-input" class="compose-textarea" placeholder="Type your message here…" required></textarea>
+                        <button type="submit" class="btn-primary">
+                            <i class="fas fa-paper-plane"></i> Send Message
+                        </button>
+                    </form>
+                </div>
+                <div class="messages-history">
+                    <h3>Message History</h3>
+                    <div class="messages-history-sub">Your submitted messages and admin responses.</div>
+                    <div id="messages-container" class="message-thread">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /portal-wrapper -->
+</div><!-- /portal-view -->
+
+<!-- Dynamic Article Page (Hidden by default) -->
+<div id="dynamic-page-view">
+    <div class="article-page-inner">
+        <button class="back-btn" onclick="window.location.href=window.location.pathname">
+            <i class="fas fa-arrow-left"></i> Back to Portal
+        </button>
+
+        <div class="ad-placeholder"><span>Advertisement</span></div>
+
+        <div id="tts-bar">
+            <i class="fas fa-volume-up" style="color:var(--accent);"></i>
+            <span class="tts-label">Audio reader available for this article</span>
+            <button class="tts-btn" id="tts-play-btn"><i class="fas fa-play"></i> Listen</button>
+            <button class="tts-btn secondary" id="tts-stop-btn"><i class="fas fa-stop"></i> Stop</button>
+        </div>
+
+        <h1 id="dyn-title" class="article-title">Loading…</h1>
+        <div id="dyn-content"></div>
+
+        <div class="ad-placeholder" style="margin-top:48px;"><span>Advertisement</span></div>
+    </div>
+</div>
+
+<footer>
+    &copy; <span id="year"></span> ExploreHub &nbsp;·&nbsp; All rights reserved
+</footer>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, onSnapshot, addDoc, updateDoc, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyB-3kAk-lMT3jTny2YIs2R1_0mG-tJlmJI",
+        authDomain: "puzzlesapp.firebaseapp.com",
+        databaseURL: "https://puzzlesapp-default-rtdb.firebaseio.com",
+        projectId: "puzzlesapp",
+        storageBucket: "puzzlesapp.firebasestorage.app",
+        messagingSenderId: "303461259730",
+        appId: "1:303461259730:web:a1790a976b6d58d71dd00b",
+        measurementId: "G-8YEJEBX0NE"
+    };
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUser = null;
+    let localPolls = [];
+    let ttsUtterance = null;
+
+    const loadingScreen = document.getElementById('loading-screen');
+    const userIdDisplay = document.getElementById('user-id-display');
+    const webpagesContainer = document.getElementById('webpages-container');
+    const toolsContainer = document.getElementById('tools-container');
+    const pollsContainer = document.getElementById('polls-container');
+    const messagesContainer = document.getElementById('messages-container');
+    const messageForm = document.getElementById('message-form');
+    const messageInput = document.getElementById('message-input');
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const pageId = urlParams.get('page');
+
+    // Tab navigation
+    document.querySelectorAll('.nav-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            tab.classList.add('active');
+            document.getElementById(tab.dataset.tab).classList.add('active');
+        });
+    });
+
+    async function initAuth() {
+        try {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+        } catch (error) {
+            console.error('Authentication Error:', error);
+        }
+    }
+
+    onAuthStateChanged(auth, (user) => {
+        if (user) {
+            currentUser = user;
+            userIdDisplay.textContent = user.uid.slice(0, 8).toUpperCase();
+            loadingScreen.style.display = 'none';
+            if (pageId) {
+                document.getElementById('portal-view').style.display = 'none';
+                document.getElementById('dynamic-page-view').style.display = 'block';
+                loadDynamicPage(pageId);
+            } else {
+                setupRealtimeListeners();
+            }
+        }
+    });
+    initAuth();
+
+    // Load Dynamic Page
+    async function loadDynamicPage(id) {
+        try {
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'webpages', id);
+            const docSnap = await getDoc(docRef);
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                document.title = data.title + " — ExploreHub";
+                document.getElementById('dyn-title').textContent = data.title;
+                document.getElementById('dyn-content').innerHTML = data.content;
+                if (data.enableTts) {
+                    document.getElementById('tts-bar').classList.add('visible');
+                    setupTTS(data.title + '. ' + document.getElementById('dyn-content').innerText);
+                }
+            } else {
+                document.getElementById('dyn-title').textContent = "Article Not Found";
+                document.getElementById('dyn-content').innerHTML = "<p>The article you are looking for does not exist or has been removed.</p>";
+            }
+        } catch (error) {
+            document.getElementById('dyn-title').textContent = "Error";
+            document.getElementById('dyn-content').innerHTML = "<p>Failed to load this article. Please try again.</p>";
+        }
+    }
+
+    function setupTTS(text) {
+        const playBtn = document.getElementById('tts-play-btn');
+        const stopBtn = document.getElementById('tts-stop-btn');
+        playBtn.addEventListener('click', () => {
+            if (window.speechSynthesis.speaking) window.speechSynthesis.cancel();
+            ttsUtterance = new SpeechSynthesisUtterance(text);
+            ttsUtterance.rate = 0.95;
+            window.speechSynthesis.speak(ttsUtterance);
+            playBtn.innerHTML = '<i class="fas fa-pause"></i> Pause';
+        });
+        stopBtn.addEventListener('click', () => {
+            window.speechSynthesis.cancel();
+            playBtn.innerHTML = '<i class="fas fa-play"></i> Listen';
+        });
+    }
+
+    function getBaseCollection(name) {
+        return collection(db, 'artifacts', appId, 'public', 'data', name);
+    }
+
+    function setupRealtimeListeners() {
+        if (!currentUser) return;
+
+        // Webpages
+        onSnapshot(getBaseCollection('webpages'), (snapshot) => {
+            webpagesContainer.innerHTML = '';
+            if (snapshot.empty) {
+                webpagesContainer.innerHTML = `<div class="empty-state"><i class="fas fa-file-alt"></i><p>No articles published yet.</p></div>`;
+                return;
+            }
+            snapshot.forEach((docSnap) => {
+                const data = docSnap.data();
+                webpagesContainer.innerHTML += `
+                    <a href="?page=${docSnap.id}" class="article-card">
+                        <div class="article-card-eyebrow"><i class="fas fa-circle" style="font-size:7px;color:#4ade80;margin-right:6px;"></i>Published</div>
+                        <h3>${data.title}</h3>
+                        <p>${data.description || 'Click to read the full article.'}</p>
+                        <div class="article-card-footer">
+                            <span class="article-card-link">Read Article <i class="fas fa-arrow-right" style="font-size:10px;"></i></span>
+                        </div>
+                    </a>
+                `;
+            });
+        }, console.error);
+
+        // Tools
+        onSnapshot(getBaseCollection('webtools'), (snapshot) => {
+            toolsContainer.innerHTML = '';
+            if (snapshot.empty) {
+                toolsContainer.innerHTML = `<div class="empty-state"><i class="fas fa-tools"></i><p>No tools available at this time.</p></div>`;
+                return;
+            }
+            snapshot.forEach((docSnap) => {
+                const data = docSnap.data();
+                toolsContainer.innerHTML += `
+                    <a href="${data.url}" target="_blank" rel="noopener" class="tool-card">
+                        <div class="tool-icon"><i class="fas fa-external-link-alt"></i></div>
+                        <div class="tool-info">
+                            <h3>${data.title}</h3>
+                            <p>${data.description || 'Access this resource.'}</p>
+                            <div class="tool-ext">Open tool →</div>
+                        </div>
+                    </a>
+                `;
+            });
+        }, console.error);
+
+        // Polls
+        onSnapshot(getBaseCollection('webpolls'), (snapshot) => {
+            pollsContainer.innerHTML = '';
+            localPolls = [];
+            if (snapshot.empty) {
+                pollsContainer.innerHTML = `<div class="empty-state"><i class="fas fa-chart-bar"></i><p>No active polls at this time.</p></div>`;
+                return;
+            }
+            snapshot.forEach((docSnap) => {
+                const data = docSnap.data();
+                const poll = { id: docSnap.id, ...data };
+                localPolls.push(poll);
+                const totalVotes = poll.options.reduce((sum, opt) => sum + (opt.votes || 0), 0);
+                const optionsHtml = poll.options.map((opt, idx) => {
+                    const pct = totalVotes > 0 ? Math.round((opt.votes / totalVotes) * 100) : 0;
+                    return `
+                        <div class="poll-option">
+                            <div class="poll-bar" style="width:${pct}%"></div>
+                            <button class="poll-option-btn" onclick="window.vote('${poll.id}', ${idx})">
+                                <span>${opt.text}</span>
+                                <span class="poll-pct">${pct}%</span>
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+                pollsContainer.innerHTML += `
+                    <div class="poll-card">
+                        <div class="poll-question">${poll.question}</div>
+                        ${optionsHtml}
+                        <div class="poll-meta">${totalVotes} response${totalVotes !== 1 ? 's' : ''}</div>
+                    </div>
+                `;
+            });
+        }, console.error);
+
+        // Messages
+        onSnapshot(getBaseCollection('webmessages'), (snapshot) => {
+            messagesContainer.innerHTML = '';
+            const sortedDocs = [];
+            snapshot.forEach(d => sortedDocs.push({ id: d.id, ...d.data() }));
+            sortedDocs.sort((a, b) => b.timestamp - a.timestamp);
+
+            let hasMessages = false;
+            sortedDocs.forEach((data) => {
+                if (data.userId !== currentUser.uid) return;
+                hasMessages = true;
+                messagesContainer.innerHTML += `
+                    <div class="message-item">
+                        <div class="message-you-label">Your message</div>
+                        <div class="message-you">${data.text}</div>
+                        ${data.adminReply
+                            ? `<div class="admin-reply">
+                                    <div class="admin-reply-label"><i class="fas fa-shield-alt"></i> Administrator</div>
+                                    <div class="admin-reply-text">${data.adminReply}</div>
+                               </div>`
+                            : `<div class="pending-reply">Awaiting administrator response…</div>`
+                        }
+                    </div>
+                `;
+            });
+            if (!hasMessages) {
+                messagesContainer.innerHTML = `<div class="empty-state"><i class="fas fa-inbox"></i><p>No messages on record.<br>Use the form to reach out.</p></div>`;
+            }
+        }, console.error);
+    }
+
+    window.vote = async function(pollId, optionIndex) {
+        if (!currentUser) return;
+        const poll = localPolls.find(p => p.id === pollId);
+        if (!poll) return;
+        const newOptions = [...poll.options];
+        newOptions[optionIndex].votes = (newOptions[optionIndex].votes || 0) + 1;
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'webpolls', pollId), { options: newOptions });
+    };
+
+    messageForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = messageInput.value.trim();
+        if (!currentUser || !text) return;
+        const submitBtn = messageForm.querySelector('button');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending…';
+        await addDoc(getBaseCollection('webmessages'), {
+            userId: currentUser.uid,
+            text,
+            adminReply: '',
+            timestamp: Date.now()
+        });
+        messageInput.value = '';
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Message';
+        // Switch to messages tab
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.querySelector('[data-tab="tab-messages"]').classList.add('active');
+        document.getElementById('tab-messages').classList.add('active');
+    });
+</script>
+</body>
+</html>

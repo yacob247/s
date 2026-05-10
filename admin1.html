@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExploreHub — Admin Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0D0F12;
+            --surface: #13161B;
+            --surface-raised: #1A1E26;
+            --surface-hover: #1F2430;
+            --border: #252A35;
+            --border-light: #2E3545;
+            --text-primary: #E8ECF4;
+            --text-secondary: #8B93A6;
+            --text-muted: #4E5668;
+            --accent: #4F7EFF;
+            --accent-dim: rgba(79,126,255,0.12);
+            --accent-hover: #6690FF;
+            --danger: #FF5B5B;
+            --danger-dim: rgba(255,91,91,0.12);
+            --success: #3ECF8E;
+            --success-dim: rgba(62,207,142,0.1);
+            --font: 'Inter', system-ui, sans-serif;
+            --radius: 6px;
+            --radius-lg: 10px;
+            --sidebar-width: 220px;
+            --shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg);
+            color: var(--text-primary);
+            font-family: var(--font);
+            font-size: 14px;
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* ── Loading Screen ── */
+        #loading-screen {
+            position: fixed; inset: 0;
+            background: var(--bg);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 100; flex-direction: column; gap: 14px;
+        }
+        .loading-ring {
+            width: 40px; height: 40px;
+            border: 2px solid var(--border-light);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-label { font-size: 12px; color: var(--text-muted); letter-spacing: 0.1em; text-transform: uppercase; }
+
+        /* ── Sidebar ── */
+        aside {
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex; flex-direction: column;
+            padding: 24px 0;
+            height: 100vh; position: sticky; top: 0; overflow-y: auto;
+        }
+        .sidebar-brand {
+            padding: 0 20px 24px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 16px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .brand-icon {
+            width: 32px; height: 32px;
+            background: var(--accent-dim);
+            border: 1px solid rgba(79,126,255,0.25);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; color: var(--accent);
+        }
+        .brand-label { font-size: 14px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; }
+        .brand-sub { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; display: block; }
+
+        .nav-section-label {
+            padding: 0 20px 8px;
+            font-size: 10px; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.1em;
+            color: var(--text-muted);
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 9px 20px;
+            font-size: 13px; font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer; border: none; background: none;
+            width: 100%; text-align: left;
+            transition: all 0.12s ease;
+            border-left: 2px solid transparent;
+        }
+        .nav-item i { width: 16px; text-align: center; font-size: 12px; }
+        .nav-item:hover { color: var(--text-primary); background: var(--surface-hover); }
+        .nav-item.active { color: var(--accent); background: var(--accent-dim); border-left-color: var(--accent); }
+
+        .sidebar-footer {
+            margin-top: auto; padding: 16px 20px;
+            border-top: 1px solid var(--border);
+        }
+        .conn-status {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 11px; color: var(--text-muted);
+        }
+        .conn-dot {
+            width: 7px; height: 7px; border-radius: 50%;
+            background: var(--success); flex-shrink: 0;
+        }
+
+        /* ── Main Content ── */
+        main {
+            flex: 1; overflow-y: auto;
+            padding: 32px 40px;
+            max-height: 100vh;
+        }
+
+        /* ── Section Headers ── */
+        .section-header {
+            display: flex; align-items: flex-end; justify-content: space-between;
+            margin-bottom: 24px; padding-bottom: 18px;
+            border-bottom: 1px solid var(--border);
+        }
+        .section-title { font-size: 20px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.02em; }
+        .section-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+        /* ── Cards / Panels ── */
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        .panel-label {
+            font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em;
+            color: var(--text-muted); margin-bottom: 16px; font-weight: 600;
+        }
+
+        /* ── Form Elements ── */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .form-field { display: flex; flex-direction: column; gap: 6px; }
+        .form-field label { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.07em; }
+        .form-field.full { grid-column: 1 / -1; }
+        input[type="text"], input[type="url"], textarea {
+            background: var(--bg);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius);
+            padding: 10px 14px;
+            font-family: var(--font);
+            font-size: 13px; color: var(--text-primary);
+            outline: none; width: 100%;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        input[type="text"]:focus, input[type="url"]:focus, textarea:focus {
+            border-color: var(--accent);
+            background: var(--surface-raised);
+        }
+        input::placeholder, textarea::placeholder { color: var(--text-muted); }
+
+        /* Toggle */
+        .toggle-row {
+            display: flex; align-items: center; gap: 10px;
+            padding: 12px 14px;
+            background: var(--surface-raised);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            cursor: pointer;
+        }
+        .toggle-row input[type="checkbox"] {
+            width: 16px; height: 16px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+        .toggle-row label { font-size: 13px; color: var(--text-secondary); cursor: pointer; }
+        .toggle-row i { color: var(--accent); }
+
+        /* Buttons */
+        .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: var(--radius); font-family: var(--font); font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; }
+        .btn-accent { background: var(--accent); color: #fff; }
+        .btn-accent:hover { background: var(--accent-hover); }
+        .btn-accent:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-danger { background: var(--danger-dim); color: var(--danger); border: 1px solid rgba(255,91,91,0.2); padding: 7px 14px; font-size: 12px; }
+        .btn-danger:hover { background: rgba(255,91,91,0.2); }
+        .btn-full { width: 100%; justify-content: center; margin-top: 4px; }
+
+        /* ── Quill Editor ── */
+        .ql-toolbar.ql-snow {
+            background: var(--surface-raised);
+            border-color: var(--border-light) !important;
+            border-radius: var(--radius) var(--radius) 0 0;
+        }
+        .ql-container.ql-snow {
+            background: var(--bg);
+            border-color: var(--border-light) !important;
+            border-radius: 0 0 var(--radius) var(--radius);
+            min-height: 220px;
+            font-size: 14px; color: var(--text-primary);
+        }
+        .ql-editor { min-height: 220px; color: #e8ecf4; }
+        .ql-editor.ql-blank::before { color: var(--text-muted) !important; font-style: normal; }
+        .ql-snow .ql-stroke { stroke: var(--text-secondary) !important; }
+        .ql-snow .ql-fill { fill: var(--text-secondary) !important; }
+        .ql-snow .ql-picker { color: var(--text-secondary) !important; }
+        .ql-snow .ql-picker-options { background: var(--surface-raised) !important; border-color: var(--border-light) !important; }
+
+        /* ── Auto-format notice ── */
+        .smart-paste-tip {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 11px; color: var(--text-muted);
+            margin-top: 8px;
+        }
+        .smart-paste-tip i { color: var(--accent); }
+
+        /* ── Tables ── */
+        .data-table {
+            width: 100%; border-collapse: collapse;
+            font-size: 13px;
+        }
+        .data-table thead tr { background: var(--surface-raised); }
+        .data-table th {
+            padding: 10px 14px;
+            text-align: left;
+            font-size: 10px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.08em;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+        }
+        .data-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); color: var(--text-secondary); vertical-align: middle; }
+        .data-table tbody tr:last-child td { border-bottom: none; }
+        .data-table tbody tr:hover td { background: var(--surface-hover); }
+        .data-table td.title-cell { color: var(--text-primary); font-weight: 500; }
+        .data-table td.mono { font-family: 'Courier New', monospace; font-size: 12px; color: var(--accent); }
+        .table-wrapper {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        /* ── Tool / Poll Items ── */
+        .item-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 16px;
+            background: var(--surface-raised);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin-bottom: 8px;
+        }
+        .item-row-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+        .item-row-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+        /* ── Poll Options ── */
+        .poll-option-bar {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 12px; color: var(--text-secondary);
+            margin: 4px 0;
+        }
+        .poll-bar-visual {
+            flex: 1; height: 4px;
+            background: var(--border);
+            border-radius: 2px; overflow: hidden;
+        }
+        .poll-bar-fill { height: 100%; background: var(--accent); border-radius: 2px; }
+
+        /* ── Messages ── */
+        .message-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+        }
+        .message-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .message-uid { font-size: 11px; font-family: monospace; color: var(--text-muted); background: var(--bg); padding: 3px 8px; border-radius: 4px; }
+        .message-time { font-size: 11px; color: var(--text-muted); }
+        .message-text { font-size: 14px; color: var(--text-primary); line-height: 1.6; margin-bottom: 14px; }
+        .reply-row { display: flex; gap: 8px; }
+        .reply-input {
+            flex: 1; padding: 9px 12px;
+            background: var(--bg);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius);
+            font-family: var(--font); font-size: 13px;
+            color: var(--text-primary); outline: none;
+        }
+        .reply-input:focus { border-color: var(--accent); }
+        .reply-btn { background: var(--accent); color: #fff; border: none; padding: 9px 16px; border-radius: var(--radius); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background 0.15s; }
+        .reply-btn:hover { background: var(--accent-hover); }
+
+        /* ── Section Visibility ── */
+        .content-section { display: none; }
+        .content-section.active { display: block; animation: fadeIn 0.2s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Toast notification */
+        #toast {
+            position: fixed; bottom: 24px; right: 24px;
+            background: var(--success-dim); border: 1px solid rgba(62,207,142,0.3);
+            color: var(--success);
+            padding: 10px 18px; border-radius: var(--radius);
+            font-size: 13px; font-weight: 600;
+            display: none; z-index: 999;
+            animation: slideIn 0.2s ease;
+        }
+        @keyframes slideIn { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            aside { width: 100%; height: auto; position: static; }
+            main { padding: 20px; }
+            .form-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loading-screen">
+    <div class="loading-ring"></div>
+    <div class="loading-label">Authenticating</div>
+</div>
+
+<!-- Toast -->
+<div id="toast"><i class="fas fa-check-circle"></i> <span id="toast-msg">Saved</span></div>
+
+<!-- Sidebar -->
+<aside>
+    <div class="sidebar-brand">
+        <div class="brand-icon"><i class="fas fa-shield-alt"></i></div>
+        <div>
+            <div class="brand-label">ExploreHub</div>
+            <span class="brand-sub">Admin</span>
+        </div>
+    </div>
+    <div class="nav-section-label">Management</div>
+    <button class="nav-item active" data-section="section-webpages">
+        <i class="fas fa-file-alt"></i> Webpages
+    </button>
+    <button class="nav-item" data-section="section-tools">
+        <i class="fas fa-tools"></i> Tools
+    </button>
+    <button class="nav-item" data-section="section-polls">
+        <i class="fas fa-chart-bar"></i> Polls
+    </button>
+    <button class="nav-item" data-section="section-messages">
+        <i class="fas fa-envelope"></i> Messages
+    </button>
+    <div class="sidebar-footer">
+        <div class="conn-status"><div class="conn-dot"></div> Secure connection</div>
+    </div>
+</aside>
+
+<!-- Main Content -->
+<main>
+
+    <!-- Webpages -->
+    <section id="section-webpages" class="content-section active">
+        <div class="section-header">
+            <div>
+                <div class="section-title">Webpages</div>
+                <div class="section-sub">Create and manage published articles</div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-label">Publish New Article</div>
+            <form id="form-webpage">
+                <div class="form-grid">
+                    <div class="form-field full">
+                        <label>Page Title</label>
+                        <input type="text" id="wp-title" placeholder="Enter the article or page title" required>
+                    </div>
+                    <div class="form-field full">
+                        <label>Content <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--text-muted)">— paste any text, table, or structured data below; it will be auto-formatted</span></label>
+                        <div id="wp-content-editor"></div>
+                        <div class="smart-paste-tip">
+                            <i class="fas fa-magic"></i>
+                            Tabular data (tab-separated or CSV) pasted above will be automatically converted into a formatted table.
+                        </div>
+                    </div>
+                    <div class="form-field full">
+                        <label>Preview Description</label>
+                        <input type="text" id="wp-desc" placeholder="Short description shown on the portal hub (optional)">
+                    </div>
+                    <div class="form-field full">
+                        <div class="toggle-row">
+                            <input type="checkbox" id="wp-tts" checked>
+                            <i class="fas fa-volume-up"></i>
+                            <label for="wp-tts">Enable AI Voice Reader for this page</label>
+                        </div>
+                    </div>
+                    <div class="form-field full">
+                        <button type="submit" class="btn btn-accent btn-full" id="publish-btn">
+                            <i class="fas fa-upload"></i> Publish Article
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Dynamic Link</th>
+                        <th style="text-align:right">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="list-webpages">
+                    <tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:32px;">No pages published yet.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Tools -->
+    <section id="section-tools" class="content-section">
+        <div class="section-header">
+            <div>
+                <div class="section-title">Tools</div>
+                <div class="section-sub">External resources and utilities for portal users</div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-label">Add New Tool</div>
+            <form id="form-tool">
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label>Tool Name</label>
+                        <input type="text" id="tool-title" placeholder="e.g. Budget Calculator" required>
+                    </div>
+                    <div class="form-field">
+                        <label>URL</label>
+                        <input type="url" id="tool-url" placeholder="https://example.com/tool" required>
+                    </div>
+                    <div class="form-field full">
+                        <label>Description</label>
+                        <input type="text" id="tool-desc" placeholder="Brief description of what this tool does">
+                    </div>
+                    <div class="form-field full">
+                        <button type="submit" class="btn btn-accent btn-full"><i class="fas fa-plus"></i> Add Tool</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div id="list-tools" style="margin-top:4px;">
+            <div style="text-align:center;color:var(--text-muted);padding:40px;font-size:13px;">No tools added yet.</div>
+        </div>
+    </section>
+
+    <!-- Polls -->
+    <section id="section-polls" class="content-section">
+        <div class="section-header">
+            <div>
+                <div class="section-title">Polls</div>
+                <div class="section-sub">Create engagement polls for portal users</div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-label">Create New Poll</div>
+            <form id="form-poll">
+                <div class="form-grid">
+                    <div class="form-field full">
+                        <label>Question</label>
+                        <input type="text" id="poll-question" placeholder="e.g. How satisfied are you with our service?" required>
+                    </div>
+                    <div class="form-field full">
+                        <label>Options <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--text-muted)">— comma separated</span></label>
+                        <input type="text" id="poll-options" placeholder="Very satisfied, Satisfied, Neutral, Dissatisfied" required>
+                    </div>
+                    <div class="form-field full">
+                        <button type="submit" class="btn btn-accent btn-full"><i class="fas fa-plus"></i> Create Poll</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div id="list-polls">
+            <div style="text-align:center;color:var(--text-muted);padding:40px;font-size:13px;">No polls created yet.</div>
+        </div>
+    </section>
+
+    <!-- Messages -->
+    <section id="section-messages" class="content-section">
+        <div class="section-header">
+            <div>
+                <div class="section-title">Messages</div>
+                <div class="section-sub">User enquiries, sorted most recent first</div>
+            </div>
+        </div>
+        <div id="list-messages">
+            <div style="text-align:center;color:var(--text-muted);padding:60px;font-size:13px;">No messages received yet.</div>
+        </div>
+    </section>
+
+</main>
+
+<!-- Quill JS -->
+<script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ── Quill Init ──
+    const quill = new Quill('#wp-content-editor', {
+        theme: 'snow',
+        placeholder: 'Paste or type your content here. Tabular/CSV data is automatically converted to a table…',
+        modules: {
+            toolbar: [
+                [{ header: [1, 2, 3, false] }],
+                ['bold', 'italic', 'underline', 'strike'],
+                [{ list: 'ordered' }, { list: 'bullet' }],
+                [{ align: [] }],
+                ['link', 'clean']
+            ]
+        }
+    });
+
+    // ── Smart Paste: Auto-detect and convert tabular data ──
+    quill.clipboard.addMatcher(Node.TEXT_NODE, (node, delta) => {
+        const text = node.data;
+        const lines = text.split('\n').filter(l => l.trim().length > 0);
+        if (lines.length < 2) return delta; // Not enough lines for a table
+
+        // Detect tab-separated or CSV
+        const tabCols = lines[0].split('\t').length;
+        const csvCols = lines[0].split(',').length;
+        const isTSV = tabCols >= 2;
+        const isCSV = csvCols >= 2 && !isTSV;
+
+        if (!isTSV && !isCSV) return delta;
+
+        const sep = isTSV ? '\t' : ',';
+        const rows = lines.map(l => l.split(sep).map(c => c.trim().replace(/^"|"$/g, '')));
+        const headers = rows[0];
+        const body = rows.slice(1);
+
+        let tableHtml = '<table><thead><tr>';
+        headers.forEach(h => { tableHtml += `<th>${h}</th>`; });
+        tableHtml += '</tr></thead><tbody>';
+        body.forEach(row => {
+            tableHtml += '<tr>';
+            row.forEach(cell => { tableHtml += `<td>${cell}</td>`; });
+            tableHtml += '</tr>';
+        });
+        tableHtml += '</tbody></table><p><br></p>';
+
+        const d = quill.clipboard.convert(tableHtml);
+        showToast('Table automatically generated from pasted data');
+        return d;
+    });
+
+    // ── Toast ──
+    function showToast(msg = 'Saved') {
+        const t = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        t.style.display = 'block';
+        setTimeout(() => { t.style.display = 'none'; }, 3000);
+    }
+
+    // ── Sidebar Navigation ──
+    document.querySelectorAll('.nav-item[data-section]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById(btn.dataset.section).classList.add('active');
+        });
+    });
+
+    // ── Firebase ──
+    const firebaseConfig = {
+        apiKey: "AIzaSyB-3kAk-lMT3jTny2YIs2R1_0mG-tJlmJI",
+        authDomain: "puzzlesapp.firebaseapp.com",
+        databaseURL: "https://puzzlesapp-default-rtdb.firebaseio.com",
+        projectId: "puzzlesapp",
+        storageBucket: "puzzlesapp.firebasestorage.app",
+        messagingSenderId: "303461259730",
+        appId: "1:303461259730:web:a1790a976b6d58d71dd00b",
+        measurementId: "G-8YEJEBX0NE"
+    };
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    let currentUser = null;
+
+    async function initAuth() {
+        try {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+        } catch (e) { console.error('Auth Error:', e); }
+    }
+
+    onAuthStateChanged(auth, (user) => {
+        if (user) {
+            currentUser = user;
+            document.getElementById('loading-screen').style.display = 'none';
+            setupAdminListeners();
+        }
+    });
+    initAuth();
+
+    function getBaseCollection(name) { return collection(db, 'artifacts', appId, 'public', 'data', name); }
+    function getDocRef(name, id) { return doc(db, 'artifacts', appId, 'public', 'data', name, id); }
+
+    function setupAdminListeners() {
+        if (!currentUser) return;
+
+        // Webpages
+        onSnapshot(getBaseCollection('webpages'), (snapshot) => {
+            const tbody = document.getElementById('list-webpages');
+            tbody.innerHTML = '';
+            if (snapshot.empty) {
+                tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:32px;">No pages published yet.</td></tr>`;
+                return;
+            }
+            snapshot.forEach(d => {
+                const data = d.data();
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="title-cell">${data.title}</td>
+                        <td class="mono">?page=${d.id}</td>
+                        <td style="text-align:right">
+                            <button onclick="window.deleteItem('webpages','${d.id}')" class="btn btn-danger">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        });
+
+        // Tools
+        onSnapshot(getBaseCollection('webtools'), (snapshot) => {
+            const list = document.getElementById('list-tools');
+            list.innerHTML = '';
+            if (snapshot.empty) {
+                list.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:40px;font-size:13px;">No tools added yet.</div>`;
+                return;
+            }
+            snapshot.forEach(d => {
+                const data = d.data();
+                list.innerHTML += `
+                    <div class="item-row">
+                        <div>
+                            <div class="item-row-title">${data.title}</div>
+                            <div class="item-row-sub">${data.url}</div>
+                        </div>
+                        <button onclick="window.deleteItem('webtools','${d.id}')" class="btn btn-danger">
+                            <i class="fas fa-trash"></i> Remove
+                        </button>
+                    </div>
+                `;
+            });
+        });
+
+        // Polls
+        onSnapshot(getBaseCollection('webpolls'), (snapshot) => {
+            const list = document.getElementById('list-polls');
+            list.innerHTML = '';
+            if (snapshot.empty) {
+                list.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:40px;font-size:13px;">No polls created yet.</div>`;
+                return;
+            }
+            snapshot.forEach(d => {
+                const data = d.data();
+                const total = data.options.reduce((s, o) => s + (o.votes || 0), 0);
+                const optsHtml = data.options.map(o => {
+                    const pct = total > 0 ? Math.round((o.votes / total) * 100) : 0;
+                    return `<div class="poll-option-bar">
+                        <span style="min-width:120px;">${o.text}</span>
+                        <div class="poll-bar-visual"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
+                        <span style="min-width:50px;color:var(--text-muted)">${o.votes || 0} (${pct}%)</span>
+                    </div>`;
+                }).join('');
+                list.innerHTML += `
+                    <div class="item-row" style="flex-direction:column;align-items:stretch;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                            <div class="item-row-title">${data.question}</div>
+                            <button onclick="window.deleteItem('webpolls','${d.id}')" class="btn btn-danger">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </div>
+                        ${optsHtml}
+                        <div style="font-size:11px;color:var(--text-muted);margin-top:8px;text-align:right;">${total} total response${total !== 1 ? 's' : ''}</div>
+                    </div>
+                `;
+            });
+        });
+
+        // Messages
+        onSnapshot(getBaseCollection('webmessages'), (snapshot) => {
+            const list = document.getElementById('list-messages');
+            const sortedDocs = [];
+            snapshot.forEach(d => sortedDocs.push({ id: d.id, ...d.data() }));
+            sortedDocs.sort((a, b) => b.timestamp - a.timestamp);
+
+            list.innerHTML = '';
+            if (sortedDocs.length === 0) {
+                list.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:60px;font-size:13px;">No messages received yet.</div>`;
+                return;
+            }
+            sortedDocs.forEach(data => {
+                list.innerHTML += `
+                    <div class="message-card">
+                        <div class="message-card-header">
+                            <span class="message-uid">UID: ${data.userId.slice(0,12)}…</span>
+                            <span class="message-time">${new Date(data.timestamp).toLocaleString()}</span>
+                        </div>
+                        <div class="message-text">${data.text}</div>
+                        <div class="reply-row">
+                            <input type="text" id="reply-${data.id}" class="reply-input" placeholder="Type admin reply…" value="${data.adminReply || ''}">
+                            <button onclick="window.replyToMessage('${data.id}')" class="reply-btn"><i class="fas fa-reply"></i> Save Reply</button>
+                        </div>
+                    </div>
+                `;
+            });
+        });
+    }
+
+    // Global Actions
+    window.deleteItem = async function(col, id) {
+        if (!currentUser || !confirm('Delete this item permanently?')) return;
+        await deleteDoc(getDocRef(col, id));
+        showToast('Item deleted');
+    };
+    window.replyToMessage = async function(id) {
+        if (!currentUser) return;
+        const input = document.getElementById(`reply-${id}`);
+        if (!input) return;
+        await updateDoc(getDocRef('webmessages', id), { adminReply: input.value.trim() });
+        showToast('Reply saved');
+    };
+
+    // Form: Publish Webpage
+    document.getElementById('form-webpage').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentUser) return;
+        const btn = document.getElementById('publish-btn');
+        const isBlank = quill.getText().trim().length === 0;
+        if (isBlank) { alert('Please enter content before publishing.'); return; }
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Publishing…';
+        btn.disabled = true;
+        await addDoc(getBaseCollection('webpages'), {
+            title: document.getElementById('wp-title').value.trim(),
+            content: quill.root.innerHTML,
+            description: document.getElementById('wp-desc').value.trim(),
+            enableTts: document.getElementById('wp-tts').checked
+        });
+        e.target.reset(); quill.setContents([]);
+        btn.innerHTML = '<i class="fas fa-upload"></i> Publish Article';
+        btn.disabled = false;
+        showToast('Article published');
+    });
+
+    // Form: Add Tool
+    document.getElementById('form-tool').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentUser) return;
+        await addDoc(getBaseCollection('webtools'), {
+            title: document.getElementById('tool-title').value.trim(),
+            url: document.getElementById('tool-url').value.trim(),
+            description: document.getElementById('tool-desc').value.trim()
+        });
+        e.target.reset(); showToast('Tool added');
+    });
+
+    // Form: Create Poll
+    document.getElementById('form-poll').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentUser) return;
+        const optionsArray = document.getElementById('poll-options').value
+            .split(',').map(o => ({ text: o.trim(), votes: 0 })).filter(o => o.text.length > 0);
+        if (optionsArray.length < 2) { alert('Provide at least two options separated by commas.'); return; }
+        await addDoc(getBaseCollection('webpolls'), {
+            question: document.getElementById('poll-question').value.trim(),
+            options: optionsArray
+        });
+        e.target.reset(); showToast('Poll created');
+    });
+</script>
+</body>
+</html>
